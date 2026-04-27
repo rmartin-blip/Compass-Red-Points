@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Compass — QBR Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0A0A0F;--surface:#111118;--card:#1A1A24;--card2:#22222F;
+  --border:#2A2A3A;--border2:#333345;
+  --text:#F0F0F8;--text2:#A0A0C0;--text3:#606080;
+  --purple:#7B5CF5;--purple2:#9B7EFF;--lpurple:#1E1830;
+  --teal:#00C9A7;--lteal:#0D2420;
+  --gold:#F5A623;--lgold:#2A1E0A;
+  --red:#F05252;--lred:#2A1010;
+  --green:#22C55E;--lgreen:#0D2418;
+  --orange:#FF6B35;--lorange:#2A1408;
+  --gradient:linear-gradient(135deg,#6B2FA0 0%,#9B4FC8 30%,#D4724A 70%,#F5A05A 100%);
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;min-height:100vh}
+
+/* ─── TOPBAR ─── */
+.topbar{height:50px;background:rgba(10,10,15,.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:16px;position:sticky;top:0;z-index:100}
+.logo{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:var(--text);letter-spacing:-.3px}
+.logo span{color:var(--purple2)}
+.topbar-tag{font-size:11px;color:var(--text3);padding:3px 8px;border:1px solid var(--border);border-radius:12px}
+.tab-bar{display:flex;gap:2px;margin-left:auto}
+.topbar-tab{padding:5px 14px;font-size:12px;font-weight:500;color:var(--text2);background:none;border:none;cursor:pointer;border-radius:6px;font-family:'Inter',sans-serif;transition:all .15s}
+.topbar-tab:hover{background:var(--card);color:var(--text)}
+.topbar-tab.on{background:var(--card);color:var(--text)}
+
+/* ─── LAYOUT ─── */
+.shell{display:grid;grid-template-columns:380px 1fr;height:calc(100vh - 50px)}
+.left{background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column}
+.right{overflow-y:auto;background:var(--bg)}
+.pane{display:none;padding:24px}.pane.on{display:block}
+
+/* ─── LEFT PANEL SECTIONS ─── */
+.ls{padding:16px 18px;border-bottom:1px solid var(--border)}
+.lhead{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.lhead::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ─── LOOKER IMPORT ─── */
+.import-box{background:var(--lpurple);border:1.5px dashed var(--purple);border-radius:10px;padding:14px;margin-bottom:12px;transition:border-color .2s}
+.import-box:focus-within{border-color:var(--purple2);border-style:solid}
+.import-hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.import-icon{width:28px;height:28px;background:var(--purple);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.import-icon svg{width:14px;height:14px;fill:white}
+.import-title{font-size:12.5px;font-weight:600;color:var(--purple2)}
+.import-sub{font-size:11px;color:var(--text3);margin-top:1px}
+.import-tabs{display:flex;gap:4px;margin-bottom:8px}
+.itab{flex:1;padding:5px 0;font-size:11px;font-weight:500;background:var(--card);border:1px solid var(--border);border-radius:5px;color:var(--text2);cursor:pointer;text-align:center;transition:all .15s}
+.itab.on{background:var(--purple);border-color:var(--purple);color:white}
+.import-area{display:none}.import-area.on{display:block}
+textarea.import-ta{width:100%;border:none;background:var(--card);border-radius:6px;padding:10px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text);resize:none;min-height:80px;outline:none;line-height:1.7}
+textarea.import-ta::placeholder{color:var(--text3)}
+.csv-upload{border:1.5px dashed var(--border2);border-radius:6px;padding:20px;text-align:center;cursor:pointer;transition:all .15s}
+.csv-upload:hover{border-color:var(--purple);background:rgba(123,92,245,.05)}
+.csv-upload svg{width:24px;height:24px;stroke:var(--text3);stroke-width:1.5;fill:none;margin-bottom:6px}
+.csv-upload p{font-size:12px;color:var(--text3)}
+.csv-upload strong{color:var(--purple2)}
+#csv-input{display:none}
+.parse-btn{width:100%;padding:8px;background:var(--purple);color:white;border:none;border-radius:7px;font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;transition:background .15s;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px}
+.parse-btn:hover{background:var(--purple2)}
+.parse-btn svg{width:13px;height:13px;fill:none;stroke:white;stroke-width:2}
+
+/* ─── FIELD GROUPS ─── */
+.fg{margin-bottom:10px}
+.fg label{font-size:11.5px;font-weight:500;color:var(--text2);display:flex;align-items:center;gap:5px;margin-bottom:4px}
+.badge{font-size:9px;font-weight:700;padding:1px 5px;border-radius:8px;letter-spacing:.3px}
+.badge-l{background:var(--lpurple);color:var(--purple2)}
+.badge-m{background:var(--lgold);color:var(--gold)}
+.fg input,.fg select,.fg textarea{width:100%;padding:7px 10px;background:var(--card);border:1px solid var(--border);border-radius:7px;font-family:'Inter',sans-serif;font-size:13px;color:var(--text);outline:none;transition:border-color .15s}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--purple)}
+.fg input.lit,.fg textarea.lit{background:var(--lpurple);border-color:rgba(123,92,245,.4);color:var(--purple2)}
+.fg textarea{resize:vertical;min-height:58px;line-height:1.5}
+.fg select option{background:var(--card)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.input-wrap{position:relative}
+.input-sfx{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;pointer-events:none}
+
+/* ─── SECTION HEADER IN FORM ─── */
+.form-section{margin-bottom:10px}
+.fs-hd{font-size:10px;font-weight:600;color:var(--purple2);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.fs-hd::before{content:'';width:12px;height:2px;background:var(--purple2);border-radius:1px}
+
+/* ─── SIGNALS ─── */
+.signals{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.sig{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--card);border:1px solid var(--border);border-radius:6px;cursor:pointer;transition:all .15s;user-select:none}
+.sig:hover{border-color:var(--red)}
+.sig.on{background:var(--lred);border-color:var(--red)}
+.sig-dot{width:6px;height:6px;border-radius:50%;background:var(--border);flex-shrink:0;transition:background .15s}
+.sig.on .sig-dot{background:var(--red)}
+.sig-txt{font-size:11px;color:var(--text2)}
+.sig.on .sig-txt{color:var(--red)}
+
+/* ─── NE REASONS ─── */
+.ne-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.ne-chip{display:flex;align-items:center;gap:6px;padding:5px 8px;background:var(--card);border:1px solid var(--border);border-radius:5px;cursor:pointer;transition:all .15s}
+.ne-chip.on{background:var(--lgold);border-color:var(--gold)}
+.ne-label{font-size:10.5px;color:var(--text2)}
+.ne-chip.on .ne-label{color:var(--gold)}
+.ne-n{font-size:9.5px;font-family:'JetBrains Mono',monospace;color:var(--text3);margin-left:auto}
+
+/* ─── GENERATE BTN ─── */
+.gen-wrap{padding:14px 18px}
+.gen-btn{width:100%;padding:12px;background:var(--gradient);color:white;border:none;border-radius:10px;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:opacity .2s;display:flex;align-items:center;justify-content:center;gap:8px;letter-spacing:.3px}
+.gen-btn:hover{opacity:.9}
+.gen-btn.busy{opacity:.5;pointer-events:none}
+.gen-btn svg{width:15px;height:15px;fill:none;stroke:white;stroke-width:2.5}
+
+/* ─── RIGHT PANEL ─── */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 100px);text-align:center;padding:40px}
+.empty-icon{width:56px;height:56px;background:var(--card);border-radius:14px;margin:0 auto 18px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border)}
+.empty-icon svg{width:26px;height:26px;stroke:var(--purple2);stroke-width:1.5;fill:none}
+.empty-state h2{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;color:var(--text);margin-bottom:8px}
+.empty-state p{font-size:13px;color:var(--text2);max-width:380px;line-height:1.7}
+.how-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:640px;margin:24px auto 0}
+.how-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:left}
+.how-n{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--purple2);margin-bottom:6px}
+.how-t{font-size:11.5px;font-weight:600;color:var(--text);margin-bottom:3px}
+.how-b{font-size:10.5px;color:var(--text3);line-height:1.5}
+
+/* ─── LOOKER FIELD REFERENCE ─── */
+.field-ref{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-top:20px;max-width:640px;margin-left:auto;margin-right:auto}
+.fr-title{font-size:12px;font-weight:600;color:var(--purple2);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.fr-table{width:100%;border-collapse:collapse;font-size:11.5px}
+.fr-table th{background:var(--card2);padding:7px 10px;text-align:left;font-weight:600;color:var(--text2);border-bottom:1px solid var(--border)}
+.fr-table td{padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text)}
+.fr-table tr:last-child td{border-bottom:none}
+.mono{font-family:'JetBrains Mono',monospace;font-size:10.5px;background:var(--card2);padding:1px 5px;border-radius:3px;color:var(--purple2)}
+
+/* ─── LOADING ─── */
+.load-state{display:none;text-align:center;padding:80px 40px}
+.load-state.show{display:block}
+.spin{width:36px;height:36px;border:2.5px solid var(--border);border-top-color:var(--purple);border-radius:50%;animation:spin .75s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.load-msg{font-size:13.5px;color:var(--text2)}
+.load-step{font-size:11px;color:var(--text3);margin-top:4px;font-family:'JetBrains Mono',monospace}
+
+/* ─── DECK OUTPUT ─── */
+.deck-out{display:none}
+.status-bar{background:var(--lgreen);border:1px solid rgba(34,197,94,.3);border-radius:8px;padding:10px 16px;display:flex;align-items:center;gap:10px;margin-bottom:18px;font-size:12.5px;color:var(--green)}
+.status-bar svg{width:14px;height:14px;stroke:var(--green);stroke-width:2.5;fill:none;flex-shrink:0}
+
+/* ─── SLIDE NAV ─── */
+.slide-nav{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.snav{padding:6px 14px;border:1px solid var(--border);border-radius:6px;background:var(--card);cursor:pointer;font-size:12px;color:var(--text2);transition:all .15s;font-family:'Inter',sans-serif}
+.snav:hover{border-color:var(--purple);color:var(--purple2)}
+.snav:disabled{opacity:.3;cursor:not-allowed}
+.sdots{display:flex;gap:4px}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--border2);border:none;padding:0;cursor:pointer;transition:all .15s}
+.sdot.on{background:var(--purple2)}
+.scount{font-size:11.5px;color:var(--text3)}
+.deck-actions{margin-left:auto;display:flex;gap:8px}
+.btn-s{padding:7px 14px;font-size:12px;font-family:'Inter',sans-serif;font-weight:500;cursor:pointer;border-radius:7px;transition:all .15s}
+.btn-ghost{background:var(--card);border:1px solid var(--border);color:var(--text2)}
+.btn-ghost:hover{border-color:var(--purple);color:var(--purple2)}
+.btn-primary{background:var(--purple);border:none;color:white;font-weight:600}
+.btn-primary:hover{background:var(--purple2)}
+
+/* ─── SLIDE CANVAS ─── */
+.slide-canvas{border-radius:10px;overflow:hidden;aspect-ratio:16/9;position:relative;border:1px solid var(--border2);box-shadow:0 8px 40px rgba(0,0,0,.6)}
+.slide{display:none;width:100%;height:100%;position:absolute;inset:0;font-family:'Inter',sans-serif}
+.slide.on{display:block}
+
+/* ══ SLIDE STYLES (matching Norwex PDF aesthetic) ══ */
+/* Gradient background matching Norwex purple-orange */
+.s-gradient{background:linear-gradient(135deg,#3B1060 0%,#6B2FA0 25%,#9B4FC8 50%,#D4724A 75%,#F5A05A 100%)}
+/* Dark surface slides */
+.s-dark{background:#0D0D18}
+/* Stat cards - Norwex style */
+.nw-card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:4% 5%}
+.nw-val{font-family:'Syne',sans-serif;font-size:6%;font-weight:800;line-height:1;margin-bottom:2%}
+.nw-lbl{font-size:1.8%;font-weight:600;color:rgba(255,255,255,.7)}
+.nw-sub{font-size:1.3%;color:rgba(255,255,255,.45);margin-top:1%}
+/* Performance bars */
+.perf-row{display:flex;align-items:center;gap:2%;margin-bottom:2.5%}
+.perf-name{font-size:1.7%;font-weight:600;color:white;width:18%;flex-shrink:0}
+.perf-detail{font-size:1.2%;color:rgba(255,255,255,.5);width:28%;flex-shrink:0}
+.perf-track{flex:1;height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden}
+.perf-fill{height:100%;border-radius:3px}
+.perf-val{font-size:1.5%;font-weight:700;width:7%;text-align:right;flex-shrink:0}
+/* Threat cards - Norwex 2-col style */
+.threat-grid{display:grid;grid-template-columns:1fr 1fr;gap:2.5%;flex:1}
+.threat-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:3.5% 4%}
+.tc-head{font-size:1.6%;font-weight:700;color:#F5A623;margin-bottom:2%}
+.tc-body{font-size:1.4%;color:rgba(255,255,255,.7);line-height:1.5}
+/* Issue rows */
+.issue-row{background:rgba(255,255,255,.05);border-left:3px solid;border-radius:0 6px 6px 0;padding:2.5% 3%;margin-bottom:2%}
+/* Workstream cols */
+.ws-col{border-radius:6px;overflow:hidden}
+.ws-head{padding:2.5% 3%;font-size:1.4%;font-weight:700;color:white;letter-spacing:.5px}
+.ws-body{background:rgba(0,0,0,.3);padding:3%;font-size:1.3%;color:rgba(255,255,255,.75);line-height:1.7}
+.ws-result{padding:2% 3%;font-size:1.3%;font-weight:600;color:white}
+/* ESR type cards */
+.esr-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:3.5% 4%;margin-bottom:2.5%}
+.esr-name{font-size:1.7%;font-weight:700;color:white}
+.esr-val{font-size:4.5%;font-weight:800;float:right;margin-top:-3.5%}
+.esr-sub{font-size:1.2%;color:rgba(255,255,255,.5);margin-top:1%}
+/* Agenda cards */
+.agenda-grid{display:grid;grid-template-columns:1fr 1fr;gap:2%;height:75%}
+.agenda-card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:4% 5%;position:relative;overflow:hidden}
+.agenda-num{font-family:'Syne',sans-serif;font-size:5%;font-weight:800;color:rgba(255,255,255,.15);position:absolute;right:4%;bottom:3%}
+/* IPR table */
+.ipr-row{display:flex;align-items:center;padding:1.8% 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.ipr-market{font-size:1.6%;font-weight:600;color:white;width:25%}
+.ipr-count{font-size:2%;font-weight:700;width:10%;text-align:center}
+.ipr-badge{font-size:1%;font-weight:700;padding:.5% 1.5%;border-radius:4px;width:15%}
+.ipr-risk{font-size:1.3%;color:rgba(255,255,255,.55);flex:1}
+/* Slide common layout */
+.s-inner{width:100%;height:100%;padding:5% 6%;display:flex;flex-direction:column;position:relative}
+.s-eyebrow{font-size:1.2%;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:1.5%}
+.s-title{font-family:'Syne',sans-serif;font-size:3.8%;font-weight:800;color:white;line-height:1.15;margin-bottom:.8%}
+.s-rule{height:2px;width:5%;border-radius:2px;margin-bottom:2.5%}
+.s-rule-full{height:1px;background:rgba(255,255,255,.12);margin-bottom:2.5%}
+.s-kpi-strip{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:1.5% 2.5%;margin-bottom:2.5%;font-size:1.3%;color:rgba(255,255,255,.6);gap:2%}
+.strip-item{display:flex;align-items:center;gap:.8%}
+.strip-sep{color:rgba(255,255,255,.2)}
+.s-two-col{display:flex;gap:4%;flex:1}
+.s-col-l{flex:1}
+.s-col-r{width:46%}
+/* Cover right boxes - Norwex style */
+.cover-box{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:3.5% 5%;margin-bottom:2.5%;font-size:1.8%;font-weight:600;color:white;text-align:center}
+.cover-kpi-lbl{font-size:1.3%;color:rgba(255,255,255,.5);margin-bottom:.5%}
+/* Renewal risk register */
+.risk-row{display:grid;grid-template-columns:1fr 1fr;gap:1.5%;margin-bottom:1.5%}
+.risk-cell{font-size:1.35%;padding:1.5% 2%;border-radius:4px}
+.risk-before{background:rgba(34,197,94,.1);color:#22C55E;border:1px solid rgba(34,197,94,.2)}
+.risk-after{background:rgba(240,82,82,.1);color:#F05252;border:1px solid rgba(240,82,82,.2)}
+/* Tooltip / footnote */
+.slide-note{position:absolute;bottom:2%;left:6%;right:6%;font-size:1.1%;color:rgba(255,255,255,.35);font-style:italic}
+/* Watermark */
+.slide-wm{position:absolute;bottom:1.5%;right:3%;font-size:1%;color:rgba(255,255,255,.2);font-family:'Syne',sans-serif;font-weight:700;letter-spacing:1px}
+
+/* ─── BELOW DECK ─── */
+.below{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.below-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px}
+.bc-title{font-size:10.5px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.tp-item{font-size:12.5px;color:var(--text2);padding:8px 12px;background:var(--surface);border-radius:7px;border-left:2px solid var(--purple);margin-bottom:5px;line-height:1.55}
+.tp-item:last-child{margin-bottom:0}
+.oc-wrap{display:flex;flex-wrap:wrap;gap:5px}
+.oc{padding:4px 10px;border-radius:5px;border:1px solid var(--border);background:var(--surface);font-size:11.5px;color:var(--text2);cursor:pointer;transition:all .15s;font-family:'Inter',sans-serif}
+.oc:hover,.oc.on{background:var(--lpurple);border-color:var(--purple);color:var(--purple2)}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">Compass<span>.</span></div>
+  <span class="topbar-tag">QBR Generator</span>
+  <div class="tab-bar">
+    <button class="topbar-tab on" onclick="switchTab('import',this)">Data Import</button>
+    <button class="topbar-tab" onclick="switchTab('preview',this)" id="preview-tab" style="display:none">Deck Preview</button>
+  </div>
+</div>
+
+<div class="shell">
+
+<!-- ══ LEFT PANEL ══ -->
+<div class="left" id="left-panel">
+
+  <!-- LOOKER IMPORT -->
+  <div class="ls">
+    <div class="lhead">Looker data import</div>
+    <div class="import-box">
+      <div class="import-hd">
+        <div class="import-icon"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+        <div>
+          <div class="import-title">Import from Looker</div>
+          <div class="import-sub">Paste copied rows or upload CSV export</div>
+        </div>
+      </div>
+      <div class="import-tabs">
+        <div class="itab on" onclick="switchImport('paste',this)">Paste data</div>
+        <div class="itab" onclick="switchImport('csv',this)">CSV upload</div>
+      </div>
+      <div class="import-area on" id="import-paste">
+        <textarea class="import-ta" id="looker-paste" placeholder="Paste Looker data here — copy from any Looker Look table:
+
+Detection Performance:
+Matches, Alerts, Infringements, SKWs, Automation rate, Links uploaded
+
+Volumes per platform:
+Platform | Matches | Alerts | Infringements | Enforcements | Non-enforceable
+
+Enforcement metrics:
+Infringements, Enforcements, NE, Portal ESR, NE%, Lead time, Removed <5d
+
+Tip: Copy the whole dashboard section — Compass detects the format automatically." rows="6"></textarea>
+        <button class="parse-btn" onclick="parseLooker()">
+          <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          Auto-fill from Looker data
+        </button>
+      </div>
+      <div class="import-area" id="import-csv">
+        <div class="csv-upload" onclick="document.getElementById('csv-input').click()">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <p>Drop CSV export or <strong>click to upload</strong></p>
+          <p style="margin-top:4px;font-size:10.5px">Export any Looker Look as CSV and upload here</p>
+        </div>
+        <input type="file" id="csv-input" accept=".csv" onchange="parseCSV(event)"/>
+        <div id="csv-status" style="font-size:11px;color:var(--green);margin-top:6px;display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACCOUNT INFO -->
+  <div class="ls">
+    <div class="lhead">Account & contract</div>
+    <div class="row2">
+      <div class="fg"><label>Client name <span class="badge badge-m">Manual</span></label><input id="f-name" placeholder="e.g. Norwex HQ"/></div>
+      <div class="fg"><label>CSM owner <span class="badge badge-m">Manual</span></label><input id="f-csm" placeholder="Your name"/></div>
+    </div>
+    <div class="fg"><label>Renewal date <span class="badge badge-l">Looker</span></label><input id="f-renewal" type="date"/></div>
+    <div class="row2">
+      <div class="fg"><label>Quarter</label><select id="f-quarter"><option>Q1 2026</option><option>Q2 2026</option><option>Q3 2026</option><option>Q4 2026</option></select></div>
+      <div class="fg"><label>Industry <span class="badge badge-m">Manual</span></label><select id="f-industry"><option>Eco / Cleaning</option><option>Games / Entertainment</option><option>Health & Beauty</option><option>Apparel & Fashion</option><option>Electronics</option><option>Other</option></select></div>
+    </div>
+    <div class="fg"><label>Business model <span class="badge badge-m">Manual</span></label><select id="f-model"><option>Direct sales only (all listings = infringement)</option><option>Retail + authorised online channels</option><option>Wholesale / distributor model</option><option>DTC e-commerce</option></select></div>
+  </div>
+
+  <!-- DETECTION PERFORMANCE (from Looker image 12) -->
+  <div class="ls">
+    <div class="lhead">Detection performance <span style="color:var(--purple2);font-size:9px">→ Looker: Detection Performance dashboard</span></div>
+    <div class="form-section">
+      <div class="fs-hd">Volume metrics</div>
+      <div class="row3">
+        <div class="fg"><label>Matches <span class="badge badge-l">Looker</span></label><input id="f-matches" type="number" placeholder="174306"/></div>
+        <div class="fg"><label>Alerts <span class="badge badge-l">Looker</span></label><input id="f-alerts" type="number" placeholder="159678"/></div>
+        <div class="fg"><label>Infringements <span class="badge badge-l">Looker</span></label><input id="f-inf" type="number" placeholder="28931"/></div>
+      </div>
+      <div class="row3">
+        <div class="fg"><label>Enforcements <span class="badge badge-l">Looker</span></label><input id="f-enf" type="number" placeholder="30242"/></div>
+        <div class="fg"><label>Non-enforc. <span class="badge badge-l">Looker</span></label><input id="f-ne" type="number" placeholder="633"/></div>
+        <div class="fg"><label>Covered domains <span class="badge badge-l">Looker</span></label><input id="f-domains" type="number" placeholder="43"/></div>
+      </div>
+      <div class="row3">
+        <div class="fg"><label>Active SKWs <span class="badge badge-l">Looker</span></label><input id="f-skws" type="number" placeholder="283"/></div>
+        <div class="fg"><label>Automation % <span class="badge badge-l">Looker</span></label><div class="input-wrap"><input id="f-auto" type="number" step="0.1" placeholder="48.6"/><span class="input-sfx">%</span></div></div>
+        <div class="fg"><label>Links by you <span class="badge badge-l">Looker</span></label><input id="f-links-you" type="number" placeholder="297"/></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="fs-hd">Quality & speed <span style="color:var(--text3);font-size:9px">→ Enforcement metrics dashboard</span></div>
+      <div class="row3">
+        <div class="fg"><label>Portal ESR <span class="badge badge-l">Looker</span></label><div class="input-wrap"><input id="f-portal-esr" type="number" step="0.1" placeholder="96.5"/><span class="input-sfx">%</span></div></div>
+        <div class="fg"><label>Real ESR <span class="badge badge-l">Looker</span></label><div class="input-wrap"><input id="f-real-esr" type="number" step="0.1" placeholder="89.3"/><span class="input-sfx">%</span></div></div>
+        <div class="fg"><label>NE % <span class="badge badge-l">Looker</span></label><div class="input-wrap"><input id="f-ne-pct" type="number" step="0.1" placeholder="2.0"/><span class="input-sfx">%</span></div></div>
+      </div>
+      <div class="row3">
+        <div class="fg"><label>Detect. quality <span class="badge badge-l">Looker</span></label><div class="input-wrap"><input id="f-det-qual" type="number" step="0.1" placeholder="100"/><span class="input-sfx">%</span></div></div>
+        <div class="fg"><label>Median lead time <span class="badge badge-l">Looker</span></label><div class="input-wrap"><input id="f-lead" type="number" step="0.01" placeholder="2.17"/><span class="input-sfx">d</span></div></div>
+        <div class="fg"><label>Removed &lt;5d <span class="badge badge-l">Looker</span></label><div class="input-wrap"><input id="f-rem5" type="number" step="1" placeholder="61"/><span class="input-sfx">%</span></div></div>
+      </div>
+      <div class="row3">
+        <div class="fg"><label>% links &lt;2d <span class="badge badge-l">Looker</span></label><div class="input-wrap"><input id="f-lt2d" type="number" step="1" placeholder="35"/><span class="input-sfx">%</span></div></div>
+        <div class="fg"><label>Economic impact <span class="badge badge-l">Looker</span></label><div class="input-wrap"><input id="f-econ" type="number" placeholder="4108787"/></div></div>
+        <div class="fg"><label>Pushbacks mgd <span class="badge badge-l">Looker</span></label><input id="f-pushbacks" type="number" placeholder="2658"/></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLATFORM DATA (from Looker volumes per platform image 9/10) -->
+  <div class="ls">
+    <div class="lhead">Platform breakdown <span style="color:var(--purple2);font-size:9px">→ Volumes per platform Look</span></div>
+    <div class="fg"><label style="font-size:10.5px;color:var(--text3)">Paste platform table or enter top platforms below</label>
+      <textarea id="f-platforms" rows="4" placeholder="Platform | Matches | Alerts | Infringements | Enforcements | NE&#10;Shopee   | 102     | 98     | 36            | 25           | 0&#10;eBay     | 3037    | 2890   | 0             | 0            | 0&#10;Amazon   | 721     | 690    | 0             | 0            | 0&#10;Taobao   | 2       | 2      | 2             | 0            | 2"></textarea>
+    </div>
+    <div class="row2">
+      <div class="fg"><label>Top platform ESR <span class="badge badge-l">Looker</span></label><div class="input-wrap"><input id="f-top-plat-esr" type="number" step="0.1" placeholder="99.7"/><span class="input-sfx">%</span></div></div>
+      <div class="fg"><label>Top platform name</label><input id="f-top-plat" placeholder="Shopee"/></div>
+    </div>
+  </div>
+
+  <!-- PROTECTION TYPES (from CSM guide - Infringements vs NE by type) -->
+  <div class="ls">
+    <div class="lhead">ESR by protection type</div>
+    <div class="row3">
+      <div class="fg"><label>Brand abuse ESR</label><div class="input-wrap"><input id="f-ba-esr" type="number" step="0.1" placeholder="86.1"/><span class="input-sfx">%</span></div></div>
+      <div class="fg"><label>Counterfeit ESR</label><div class="input-wrap"><input id="f-ct-esr" type="number" step="0.1" placeholder="93.5"/><span class="input-sfx">%</span></div></div>
+      <div class="fg"><label>Copyright ESR</label><div class="input-wrap"><input id="f-cp-esr" type="number" step="0.1" placeholder="87.5"/><span class="input-sfx">%</span></div></div>
+    </div>
+  </div>
+
+  <!-- IPR & BACKLOG (from images 4, 5, 6 - Enforcement backlogs, Lack IP Rights, Expired IPRs) -->
+  <div class="ls">
+    <div class="lhead">Backlogs & IP gaps <span style="color:var(--purple2);font-size:9px">→ Enforcement backlogs + Lack IP Rights dashboards</span></div>
+    <div class="row2">
+      <div class="fg"><label>Backlog (E3 cases)</label><input id="f-backlog" type="number" placeholder="2000"/></div>
+      <div class="fg"><label>Expired IPR docs</label><input id="f-ipr-expired" type="number" placeholder="25"/></div>
+    </div>
+    <div class="fg"><label style="font-size:10.5px">Expired IPR markets (from Lack IP Rights / Expired IPRs dashboards)</label>
+      <textarea id="f-ipr-markets" rows="3" placeholder="China: 10 docs — CRITICAL&#10;EU: 7 docs — CRITICAL&#10;Australia: 3 docs — HIGH&#10;USA: 2 docs — HIGH&#10;Singapore: 2 docs — HIGH"></textarea>
+    </div>
+    <div class="fg"><label>IPRs pending platform accept.</label><input id="f-ipr-pending" type="number" placeholder="10"/></div>
+    <div class="fg"><label>NE reasons (active signals)</label>
+      <div class="ne-grid">
+        <div class="ne-chip on" onclick="this.classList.toggle('on')"><div class="ne-label">Lack IP rights</div><span class="ne-n" id="ne-ip-n">60</span></div>
+        <div class="ne-chip" onclick="this.classList.toggle('on')"><div class="ne-label">Mkt. acct blocked</div><span class="ne-n">4</span></div>
+        <div class="ne-chip" onclick="this.classList.toggle('on')"><div class="ne-label">No official rights</div><span class="ne-n">0</span></div>
+        <div class="ne-chip on" onclick="this.classList.toggle('on')"><div class="ne-label">IPRs pending</div><span class="ne-n" id="ne-ipr-n">10</span></div>
+        <div class="ne-chip" onclick="this.classList.toggle('on')"><div class="ne-label">Not covered domain</div><span class="ne-n">0</span></div>
+        <div class="ne-chip" onclick="this.classList.toggle('on')"><div class="ne-label">Platform limits</div><span class="ne-n">0</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RISK SIGNALS -->
+  <div class="ls">
+    <div class="lhead">Active risk signals</div>
+    <div class="signals">
+      <div class="sig on" onclick="this.classList.toggle('on')"><div class="sig-dot"></div><span class="sig-txt">Validation backlog</span></div>
+      <div class="sig on" onclick="this.classList.toggle('on')"><div class="sig-dot"></div><span class="sig-txt">Expired IPRs</span></div>
+      <div class="sig" onclick="this.classList.toggle('on')"><div class="sig-dot"></div><span class="sig-txt">Lead time spike</span></div>
+      <div class="sig" onclick="this.classList.toggle('on')"><div class="sig-dot"></div><span class="sig-txt">Platform 0% ESR</span></div>
+      <div class="sig" onclick="this.classList.toggle('on')"><div class="sig-dot"></div><span class="sig-txt">Low automation</span></div>
+      <div class="sig" onclick="this.classList.toggle('on')"><div class="sig-dot"></div><span class="sig-txt">Enforcement backlog</span></div>
+    </div>
+  </div>
+
+  <!-- NARRATIVE -->
+  <div class="ls">
+    <div class="lhead">QBR narrative (manual)</div>
+    <div class="fg"><label>Client's key goal / mission <span class="badge badge-m">Manual</span></label><input id="f-goal" placeholder="e.g. Radically reducing chemicals"/></div>
+    <div class="fg"><label>Q1 wins — what we delivered</label><textarea id="f-wins" rows="3" placeholder="e.g. 89.3% Real ESR, 100% detection quality, $4.1M+ economic impact protected..."></textarea></div>
+    <div class="fg"><label>Open challenges</label><textarea id="f-challenges" rows="3" placeholder="e.g. 2,000+ validation backlog blocking enforcement velocity, 25 expired IPR documents..."></textarea></div>
+    <div class="fg"><label>Key recommendation</label><textarea id="f-rec" rows="2" placeholder="e.g. Automation rules + IPR renewal to 3-4x enforcement velocity"></textarea></div>
+    <div class="fg"><label>Renewal context <span class="badge badge-m">Manual</span></label><input id="f-renewal-msg" placeholder="e.g. Renewal May 22 — compliance + consumer safety imperative"/></div>
+  </div>
+
+  <div class="gen-wrap">
+    <button class="gen-btn" id="gen-btn" onclick="generate()">
+      <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      Generate QBR Deck
+    </button>
+  </div>
+</div>
+
+<!-- ══ RIGHT PANEL ══ -->
+<div class="right">
+
+  <!-- IMPORT TAB -->
+  <div class="pane on" id="pane-import" style="background:var(--bg)">
+    <div id="empty-state" class="empty-state">
+      <div class="empty-icon">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      </div>
+      <h2>Compass QBR Generator</h2>
+      <p>Import data from Looker and generate a complete, Norwex-style QBR deck in seconds. Every field maps to a specific Looker dashboard.</p>
+      <div class="how-grid">
+        <div class="how-card"><div class="how-n">01</div><div class="how-t">Open Looker</div><div class="how-b">Navigate to the QBR prep dashboards in the CS portal</div></div>
+        <div class="how-card"><div class="how-n">02</div><div class="how-t">Copy & paste</div><div class="how-b">Copy rows from Detection Performance, Platform volumes, Enforcement metrics</div></div>
+        <div class="how-card"><div class="how-n">03</div><div class="how-t">Add narrative</div><div class="how-b">Fill wins, challenges and recommendation fields manually</div></div>
+        <div class="how-card"><div class="how-n">04</div><div class="how-t">Generate</div><div class="how-b">Click Generate — full deck ready in &lt;5 seconds</div></div>
+      </div>
+
+      <!-- LOOKER FIELD REFERENCE -->
+      <div class="field-ref">
+        <div class="fr-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          Looker dashboard → Compass field mapping
+        </div>
+        <table class="fr-table">
+          <thead><tr><th>Looker Look / Section</th><th>Fields pulled</th><th>Compass field</th></tr></thead>
+          <tbody>
+            <tr><td>Detection Performance</td><td><span class="mono">Matches, Alerts, Infringements</span></td><td>KPI strip, cover metrics</td></tr>
+            <tr><td>Detection Performance</td><td><span class="mono">SKWs, Automation rate, Links uploaded</span></td><td>Detection section</td></tr>
+            <tr><td>Enforcement metrics</td><td><span class="mono">Infringements, Enforcements, NE, Portal ESR</span></td><td>Cover metrics, exec summary</td></tr>
+            <tr><td>Enforcement metrics</td><td><span class="mono">Median lead time, % links &lt;2d, Removed &lt;5d</span></td><td>Performance slide</td></tr>
+            <tr><td>Volumes per platform</td><td><span class="mono">Platform | Matches | Alerts | Inf | Enf | NE</span></td><td>Platform breakdown slide</td></tr>
+            <tr><td>Volumes per asset</td><td><span class="mono">Asset Name | Matches | ... | NE</span></td><td>Asset performance</td></tr>
+            <tr><td>Infringements vs NE %</td><td><span class="mono">NE reasons, NE per reason</span></td><td>Gap analysis slide</td></tr>
+            <tr><td>Lack IP Rights / Expired IPRs</td><td><span class="mono">Office, Docs count, priority</span></td><td>IPR slide, compliance action</td></tr>
+            <tr><td>Enforcement backlogs</td><td><span class="mono">E1/E3 backlog count</span></td><td>Backlog problem slide</td></tr>
+            <tr><td>Success Rate dashboard</td><td><span class="mono">Portal ESR, Real ESR</span></td><td>Performance slide footer</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:11px;color:var(--text3);margin-top:10px">💡 Paste the full tab-separated or pipe-separated table export — Compass detects field names automatically. For the platform table, copy the full table from "Volumes per platform" Look.</p>
+      </div>
+    </div>
+    <div id="loading-state" class="load-state">
+      <div class="spin"></div>
+      <div class="load-msg" id="load-msg">Reading detection performance data...</div>
+      <div class="load-step" id="load-step">matches · alerts · infringements · enforcements</div>
+    </div>
+  </div>
+
+  <!-- PREVIEW TAB -->
+  <div class="pane" id="pane-preview">
+    <div id="deck-out" class="deck-out">
+      <div class="status-bar">
+        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        <span id="s-msg">Deck generated — <strong id="s-slides">10 slides</strong> ready for <strong id="s-client"></strong></span>
+      </div>
+      <div class="slide-nav">
+        <button class="snav" id="prev-btn" onclick="nav(-1)" disabled>← Prev</button>
+        <div class="sdots" id="sdots"></div>
+        <button class="snav" id="next-btn" onclick="nav(1)">Next →</button>
+        <span class="scount" id="scount"></span>
+        <div class="deck-actions">
+          <button class="btn-s btn-ghost" onclick="copyTPs()">Copy talking points</button>
+          <button class="btn-s btn-primary" onclick="exportNote()">Export PPTX ↗</button>
+        </div>
+      </div>
+      <div class="slide-canvas" id="slide-canvas"></div>
+      <div class="below">
+        <div class="below-card">
+          <div class="bc-title">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Talking points — <span id="tp-lbl" style="color:var(--purple2)">slide 1</span>
+          </div>
+          <div id="tp-items"></div>
+        </div>
+        <div class="below-card">
+          <div class="bc-title">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            Slide outline
+          </div>
+          <div class="oc-wrap" id="oc-wrap"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+var cur = 0, slides = [], tps = [], D = {};
+
+// ═══════════════════════════════════════════════════════════
+// TAB SWITCHING
+// ═══════════════════════════════════════════════════════════
+function switchTab(id, btn) {
+  document.querySelectorAll('.pane').forEach(function(p){p.classList.remove('on')});
+  document.querySelectorAll('.topbar-tab').forEach(function(t){t.classList.remove('on')});
+  document.getElementById('pane-'+id).classList.add('on');
+  btn.classList.add('on');
+}
+
+function switchImport(id, btn) {
+  document.querySelectorAll('.import-area').forEach(function(a){a.classList.remove('on')});
+  document.querySelectorAll('.itab').forEach(function(t){t.classList.remove('on')});
+  document.getElementById('import-'+id).classList.add('on');
+  btn.classList.add('on');
+}
+
+// ═══════════════════════════════════════════════════════════
+// LOOKER PASTE PARSER
+// ═══════════════════════════════════════════════════════════
+function parseLooker() {
+  var raw = document.getElementById('looker-paste').value.trim();
+  if (!raw) return;
+  var lines = raw.split('\n').map(function(l){return l.trim()}).filter(Boolean);
+  var filled = 0;
+  
+  // Map of patterns to field IDs
+  var patterns = [
+    // Detection Performance (image 12)
+    {re:/^(\d[\d,]+)\s*\n?\s*Matches/i, field:'f-matches'},
+    {re:/^(\d[\d,]+)\s*\n?\s*Alerts/i, field:'f-alerts'},
+    {re:/^(\d[\d,]+)\s*\n?\s*Infringements/i, field:'f-inf'},
+    {re:/^(\d[\d,]+)\s*\n?\s*Enforcements/i, field:'f-enf'},
+    {re:/SKWs that brought\s*[\n\r]\s*(\d+)/i, field:'f-skws'},
+    {re:/(\d+(?:\.\d+)?)\s*%?\s*\n?\s*Automation rate/i, field:'f-auto'},
+    {re:/(\d+)\s*\n?\s*Links uploaded by you/i, field:'f-links-you'},
+    // Enforcement metrics (image 11)
+    {re:/(\d+)\s*\n?\s*Enforcements/i, field:'f-enf'},
+    {re:/(\d+)\s*\n?\s*Non-?enforceable/i, field:'f-ne'},
+    // ESR
+    {re:/(\d+(?:\.\d+)?)\s*%?\s*\n?\s*Portal ESR/i, field:'f-portal-esr'},
+    {re:/(\d+(?:\.\d+)?)\s*%?\s*\n?\s*Real ESR/i, field:'f-real-esr'},
+    {re:/(\d+(?:\.\d+)?)\s*%?\s*\n?\s*NE\s*%/i, field:'f-ne-pct'},
+    // Lead time
+    {re:/(\d+(?:\.\d+)?)\s*\n?\s*Median Lead time/i, field:'f-lead'},
+    {re:/(\d+(?:\.\d+)?)\s*%?\s*\n?\s*Removed\s*<?5 days/i, field:'f-rem5'},
+  ];
+
+  var fullText = lines.join('\n');
+  
+  patterns.forEach(function(pat) {
+    var m = fullText.match(pat.re);
+    if (m) {
+      var el = document.getElementById(pat.field);
+      if (el && !el.value) {
+        el.value = m[1].replace(/,/g,'');
+        el.classList.add('lit');
+        setTimeout(function(){el.classList.remove('lit')}, 2000);
+        filled++;
+      }
+    }
+  });
+
+  // Try to detect tab-separated row
+  // Expected: Account | Matches | Alerts | Inf | Enf | NE (from volumes per platform)
+  lines.forEach(function(line) {
+    var parts = line.split(/[\t|]/).map(function(p){return p.trim()});
+    if (parts.length >= 5) {
+      var nums = parts.slice(1).map(function(p){return parseFloat(p.replace(/,/g,''))});
+      if (!isNaN(nums[0]) && nums[0] > 100) {
+        // Looks like a volume row — check if it's a header
+        if (!/matches|alerts|infringements/i.test(parts[1])) {
+          // It's a data row - add to platforms textarea
+          var ta = document.getElementById('f-platforms');
+          if (ta.value.indexOf(parts[0]) === -1) {
+            ta.value += (ta.value ? '\n' : '') + line;
+            filled++;
+          }
+        }
+      }
+    }
+  });
+
+  // Parse detection quality from "No results" vs actual value (image 12)
+  var detM = fullText.match(/(\d+(?:\.\d+)?)\s*%?\s*Quality/i);
+  if (detM) { var el=document.getElementById('f-det-qual'); if(el && !el.value){el.value=detM[1];filled++;} }
+  
+  // Economic impact
+  var econM = fullText.match(/\$\s*([\d,]+(?:\.\d+)?)/);
+  if (econM) { var el=document.getElementById('f-econ'); if(el && !el.value){el.value=econM[1].replace(/,/g,'');filled++;} }
+
+  if (filled > 0) {
+    alert('✓ Auto-filled ' + filled + ' fields from Looker data. Review and adjust any values, then complete the manual narrative fields.');
+  } else {
+    alert('No numeric fields detected. Try pasting the full section from Looker including labels (e.g. "174,306\\nMatches"). Check the field reference table below for expected formats.');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// CSV UPLOAD
+// ═══════════════════════════════════════════════════════════
+function parseCSV(event) {
+  var file = event.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var text = e.target.result;
+    var lines = text.split('\n');
+    var headers = lines[0].toLowerCase().split(',').map(function(h){return h.trim()});
+    var filled = 0;
+    
+    var fieldMap = {
+      'matches': 'f-matches', 'alerts': 'f-alerts',
+      'infringements': 'f-inf', 'enforcements': 'f-enf',
+      'non enforceable': 'f-ne', 'non-enforceable': 'f-ne',
+      'portal esr': 'f-portal-esr', 'real esr': 'f-real-esr',
+      'median lead time': 'f-lead', 'automation rate': 'f-auto',
+      'skws': 'f-skws', 'links uploaded by you': 'f-links-you',
+      'removed <5 days': 'f-rem5', 'detection quality': 'f-det-qual',
+    };
+
+    // Check if it's a summary row (1 data row) or platform table (multiple rows)
+    if (lines.length === 2) {
+      // Summary metrics CSV
+      var values = lines[1].split(',');
+      headers.forEach(function(h, i) {
+        var key = h.replace(/["%]/g,'').trim();
+        if (fieldMap[key]) {
+          var el = document.getElementById(fieldMap[key]);
+          if (el && values[i]) {
+            el.value = values[i].trim().replace(/[",]/g,'');
+            el.classList.add('lit');
+            setTimeout(function(){el.classList.remove('lit')}, 2000);
+            filled++;
+          }
+        }
+      });
+    } else {
+      // Platform breakdown CSV - paste into textarea
+      document.getElementById('f-platforms').value = text;
+      filled = lines.length - 1;
+    }
+    
+    document.getElementById('csv-status').style.display = 'block';
+    document.getElementById('csv-status').textContent = '✓ CSV parsed: ' + filled + ' fields/rows imported from ' + file.name;
+  };
+  reader.readAsText(file);
+}
+
+// ═══════════════════════════════════════════════════════════
+// GET FORM DATA
+// ═══════════════════════════════════════════════════════════
+function g(id) { return (document.getElementById(id)||{}).value || ''; }
+function gn(id, def) { return parseFloat(g(id)) || (def !== undefined ? def : 0); }
+function getSigs() { var s=[]; document.querySelectorAll('.sig.on .sig-txt').forEach(function(e){s.push(e.textContent)}); return s; }
+function getNEReasons() { var s=[]; document.querySelectorAll('.ne-chip.on .ne-label').forEach(function(e){s.push(e.textContent)}); return s; }
+
+function parsePlatforms(raw) {
+  var rows = [];
+  var lines = raw.trim().split('\n');
+  lines.forEach(function(line) {
+    var parts = line.split(/[\t|,]/).map(function(p){return p.trim()});
+    if (parts.length >= 4 && !/^platform|^domain/i.test(parts[0])) {
+      rows.push({
+        name: parts[0],
+        matches: parseInt(parts[1])||0,
+        alerts: parseInt(parts[2])||0,
+        inf: parseInt(parts[3])||0,
+        enf: parseInt(parts[4])||0,
+        ne: parseInt(parts[5])||0
+      });
+    }
+  });
+  return rows;
+}
+
+function parseIPRMarkets(raw) {
+  var rows = [];
+  raw.trim().split('\n').forEach(function(line) {
+    var m = line.match(/^([^:]+):\s*(\d+)\s*docs?[^—-]*[—-]\s*(.+)/i);
+    if (m) rows.push({market: m[1].trim(), count: parseInt(m[2]), priority: m[3].trim()});
+  });
+  return rows;
+}
+
+function getData() {
+  var renewalDate = g('f-renewal') ? new Date(g('f-renewal')) : new Date('2026-05-22');
+  var days = Math.round((renewalDate - new Date()) / 86400000);
+  return {
+    name: g('f-name') || 'Client',
+    csm: g('f-csm') || 'CSM',
+    quarter: g('f-quarter') || 'Q1 2026',
+    industry: g('f-industry') || 'Eco / Cleaning',
+    model: g('f-model') || '',
+    renewalStr: renewalDate.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),
+    renewalDays: isNaN(days) ? 30 : days,
+    // Detection performance
+    matches: gn('f-matches', 4584), alerts: gn('f-alerts', 4166),
+    inf: gn('f-inf', 37), enf: gn('f-enf', 78), ne: gn('f-ne', 7),
+    domains: gn('f-domains', 10), skws: gn('f-skws', 38),
+    auto: gn('f-auto', 0), linksYou: gn('f-links-you', 0),
+    // Quality
+    portalESR: gn('f-portal-esr', 0), realESR: gn('f-real-esr', 89.3),
+    nePct: gn('f-ne-pct', 0), detQual: gn('f-det-qual', 100),
+    lead: gn('f-lead', 0), rem5: gn('f-rem5', 61), lt2d: gn('f-lt2d', 35),
+    econ: gn('f-econ', 0), pushbacks: gn('f-pushbacks', 0),
+    // Platform
+    platforms: parsePlatforms(g('f-platforms')),
+    topPlatESR: gn('f-top-plat-esr', 99.7), topPlat: g('f-top-plat') || 'Shopee',
+    // Protection types
+    baESR: gn('f-ba-esr', 86.1), ctESR: gn('f-ct-esr', 93.5), cpESR: gn('f-cp-esr', 87.5),
+    // Backlog
+    backlog: gn('f-backlog', 2000), iprExpired: gn('f-ipr-expired', 25),
+    iprMarkets: parseIPRMarkets(g('f-ipr-markets')),
+    iprPending: gn('f-ipr-pending', 10),
+    neReasons: getNEReasons(), signals: getSigs(),
+    // Narrative
+    goal: g('f-goal') || 'brand protection at scale',
+    wins: g('f-wins') || '',
+    challenges: g('f-challenges') || '',
+    rec: g('f-rec') || '',
+    renewalMsg: g('f-renewal-msg') || '',
+    // Derived
+    enfRatio: gn('f-inf',37) > 0 ? Math.round(gn('f-enf',78)/gn('f-inf',37)*100) : 0
+  };
+}
+
+// ═══════════════════════════════════════════════════════════
+// SLIDE BUILDERS — Norwex-style visual language
+// ═══════════════════════════════════════════════════════════
+function buildSlides(d) {
+  var econFmt = d.econ > 0 ? ('$' + (d.econ >= 1000000 ? (d.econ/1000000).toFixed(1)+'M' : (d.econ/1000).toFixed(0)+'K')) : 'N/A';
+  var topPlatRows = d.platforms.slice(0,5);
+
+  return [
+
+  // ─── SLIDE 1: COVER (Norwex-style) ────────────────────────────────────────
+  { label: 'Cover',
+    html: '<div class="slide on s-gradient" style="position:relative;overflow:hidden">' +
+      '<div style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(30,0,60,.85) 0%,rgba(60,10,100,.6) 40%,rgba(120,40,0,.3) 100%)"></div>' +
+      '<div style="position:relative;z-index:1;width:100%;height:100%;padding:5% 6%;display:grid;grid-template-columns:1fr 36%">' +
+        '<div style="display:flex;flex-direction:column;justify-content:flex-end;padding-right:5%">' +
+          '<div style="margin-bottom:2.5%">' +
+            '<div style="font-size:1.4%;font-weight:700;color:#F5A623;letter-spacing:2px;text-transform:uppercase;margin-bottom:1%">BRAND PROTECTION</div>' +
+            '<div style="font-size:1.2%;font-weight:600;color:rgba(255,255,255,.6);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:3.5%">PARTNERSHIP REVIEW</div>' +
+          '</div>' +
+          '<div style="font-family:Syne,sans-serif;font-size:6%;font-weight:800;color:white;line-height:1.1;margin-bottom:1.5%">'+d.name+'</div>' +
+          '<div style="font-size:1.6%;color:rgba(255,255,255,.55);margin-bottom:3%">'+d.quarter+' · '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})+'</div>' +
+          '<div style="font-size:1.3%;font-weight:600;color:#00C9A7;margin-bottom:1%">'+d.goal+'</div>' +
+          '<div style="font-size:1.25%;color:rgba(255,255,255,.5);line-height:1.6;max-width:90%">' + (d.wins ? d.wins.slice(0,180) + (d.wins.length > 180 ? '...' : '') : 'Q'+d.quarter.charAt(1)+' results: '+d.enf+' enforcements from '+d.inf+' infringements · '+d.detQual+'% detection quality · '+econFmt+' economic impact protected.') + '</div>' +
+        '</div>' +
+        '<div style="display:flex;flex-direction:column;justify-content:center;gap:2%">' +
+          ['<div class="cover-box"><div class="cover-kpi-lbl">Real ESR</div>'+d.realESR+'%</div>',
+           '<div class="cover-box"><div class="cover-kpi-lbl">Enforcements</div>'+d.enf.toLocaleString()+'</div>',
+           '<div class="cover-box"><div class="cover-kpi-lbl">Infringements</div>'+d.inf.toLocaleString()+'</div>',
+           '<div class="cover-box"><div class="cover-kpi-lbl">Detection Quality</div>'+d.detQual+'%</div>'].join('') +
+        '</div>' +
+      '</div>' +
+      '<div style="position:absolute;bottom:1.5%;left:0;right:0;text-align:center;font-size:.9%;color:rgba(255,255,255,.25)">'+d.name+' Private & Confidential · Brand Protection QBR · '+d.quarter+' · Powered by Red Points</div>' +
+    '</div>',
+    tps: [
+      'Open by thanking '+d.name+' for the partnership. Frame today as a working session with three goals: review Q1 results, address the specific operational challenges, and agree on mutual commitments for Q2.',
+      'The headline: '+d.realESR+'% Real ESR with '+d.detQual+'% detection quality. The engine is performing. The opportunity is in unlocking the cases currently blocked by ' + (d.signals.length > 0 ? d.signals[0] : 'operational constraints') + '.',
+      'Today\'s session is structured as an action meeting, not a status report. Every slide ends with a specific ask or commitment.'
+    ]
+  },
+
+  // ─── SLIDE 2: AGENDA ──────────────────────────────────────────────────────
+  { label: 'Agenda',
+    html: '<div class="slide on s-dark" style="position:relative;overflow:hidden">' +
+      '<div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#6B2FA0,#F5A05A)"></div>' +
+      '<div class="s-inner">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3%">' +
+          '<div style="font-family:Syne,sans-serif;font-size:3.5%;font-weight:800;color:white">AGENDA</div>' +
+          '<div style="font-size:1.3%;color:rgba(255,255,255,.4)">'+d.quarter+' · '+d.name+'</div>' +
+        '</div>' +
+        '<div class="agenda-grid">' +
+          [['01','Brand overview & threat profile','Who '+d.name+' is and why every marketplace listing is an infringement'],
+           ['02','Q1 performance results',d.realESR+'% Real ESR · '+d.detQual+'% detection quality · '+d.enf+' enforcements'],
+           ['03','Operational challenges & root causes',(d.backlog > 0 ? d.backlog.toLocaleString()+' case backlog · ' : '')+(d.iprExpired > 0 ? d.iprExpired+' expired IPR documents · ' : '')+'root causes explained'],
+           ['04','The fix plan — 90 days',d.rec || 'Automation rules + IPR renewal + platform escalations'],
+           ['05','Roadmap to best-in-class','From current state to '+Math.min(d.realESR+5,100).toFixed(1)+'% ESR by Q3'],
+           ['06','Renewal case','Commercial, compliance and consumer safety imperatives']
+          ].map(function(a){
+            return '<div class="agenda-card">' +
+              '<div style="font-size:1.2%;font-weight:700;color:rgba(255,255,255,.4);letter-spacing:1px;margin-bottom:1%">'+a[0]+'</div>' +
+              '<div style="font-size:1.8%;font-weight:700;color:#00C9A7;margin-bottom:2.5%">'+a[1]+'</div>' +
+              '<div style="font-size:1.3%;color:rgba(255,255,255,.55);line-height:1.5">'+a[2]+'</div>' +
+              '<div class="agenda-num">'+a[0]+'</div>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+      '</div>' +
+    '</div>',
+    tps: [
+      'Six sections. We will spend most time on sections 3 and 4 — the backlog analysis and the automation fix proposal.',
+      'Section 5 (roadmap) and 6 (renewal) require decisions from '+d.name+' today. Come prepared to take notes on mutual commitments.',
+      'If anything is unclear or you want to go deeper on any section, interrupt me. The Q&A is more valuable than the slides.'
+    ]
+  },
+
+  // ─── SLIDE 3: EXECUTIVE SUMMARY ───────────────────────────────────────────
+  { label: 'Executive summary',
+    html: '<div class="slide on" style="background:#0D0D1A;overflow:hidden">' +
+      '<div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#6B2FA0,#F5A05A)"></div>' +
+      '<div style="padding:4% 5%;height:100%;display:flex;flex-direction:column">' +
+        '<div style="font-size:2%;font-weight:700;color:white;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:.5%">EXECUTIVE SUMMARY</div>' +
+        '<div style="font-size:1.2%;color:rgba(255,255,255,.4);margin-bottom:3%">Key Performance Metrics — '+d.quarter+'</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2%;margin-bottom:2.5%">' +
+          [
+            {v:d.matches.toLocaleString(),l:'Matches',s:d.skws+' active SKWs'},
+            {v:d.alerts.toLocaleString(),l:'Alerts',s:'99%+ alert-to-match ratio'},
+            {v:d.inf.toLocaleString(),l:'Infringements',s:d.detQual+'% detection quality'},
+            {v:d.enf.toLocaleString(),l:'Enforcements',s:(d.enfRatio > 100 ? d.enfRatio+'% ratio — beyond confirmed' : 'from '+d.inf+' infringements')},
+          ].map(function(k){
+            return '<div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:4% 5%">' +
+              '<div style="font-family:Syne,sans-serif;font-size:5.5%;font-weight:800;color:white;margin-bottom:1.5%">'+k.v+'</div>' +
+              '<div style="font-size:1.5%;font-weight:600;color:rgba(255,255,255,.6);margin-bottom:1%">'+k.l+'</div>' +
+              '<div style="font-size:1.1%;color:rgba(255,255,255,.35)">'+k.s+'</div>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2%">' +
+          [
+            {v:(d.portalESR||d.realESR)+'%',l:'Enforcement Success Rate',c:'#22C55E'},
+            {v:d.ne.toLocaleString(),l:'Non-enforceable',c:'rgba(255,255,255,.7)'},
+            {v:d.domains.toLocaleString(),l:'Covered Domains',c:'rgba(255,255,255,.7)'},
+          ].map(function(k){
+            return '<div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:4.5% 5.5%">' +
+              '<div style="font-size:1.3%;color:rgba(255,255,255,.4);margin-bottom:1.5%">'+k.l+'</div>' +
+              '<div style="font-family:Syne,sans-serif;font-size:5%;font-weight:800;color:'+k.c+'">'+k.v+'</div>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+        (d.econ > 0 ? '<div style="margin-top:2.5%;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2);border-radius:8px;padding:2% 3%;display:grid;grid-template-columns:repeat(4,1fr);gap:2%">' +
+          '<div style="font-size:1.25%;color:rgba(255,255,255,.4)">Economic Impact<br><span style="font-size:3.2%;font-weight:800;color:#22C55E">'+econFmt+'</span></div>' +
+          '<div style="font-size:1.25%;color:rgba(255,255,255,.4)">Listings Taken Down<br><span style="font-size:3.2%;font-weight:800;color:white">'+d.enf.toLocaleString()+'</span></div>' +
+          '<div style="font-size:1.25%;color:rgba(255,255,255,.4)">Pushbacks Managed<br><span style="font-size:3.2%;font-weight:800;color:white">'+d.pushbacks.toLocaleString()+'</span></div>' +
+          '<div style="font-size:1.25%;color:rgba(255,255,255,.4)">Median Removal<br><span style="font-size:3.2%;font-weight:800;color:white">'+d.lead+'d</span></div>' +
+        '</div>' : '') +
+      '</div>' +
+      '<div style="position:absolute;bottom:1.5%;right:3%;font-size:.9%;color:rgba(255,255,255,.2)">Red Points · '+d.name+' · '+d.quarter+' QBR · Confidential</div>' +
+    '</div>',
+    tps: [
+      'The top-line: '+d.matches.toLocaleString()+' threats detected, '+d.enf.toLocaleString()+' enforcements executed, '+d.realESR+'% Real ESR. Those are industry-leading numbers.',
+      (d.econ > 0 ? 'The economic impact figure of '+econFmt+' is calculated conservatively — it represents the value of counterfeit inventory removed from the market, not a best-case scenario.' : ''),
+      'The ESR figure is the "real" ESR — it excludes cases where we cannot enforce due to missing IP rights or platform limitations. It reflects our actual enforcement performance on the cases where action is legally possible.'
+    ].filter(Boolean)
+  },
+
+  // ─── SLIDE 4: PERFORMANCE DEEP DIVE ──────────────────────────────────────
+  { label: 'Q1 performance',
+    html: function(){
+      var plats = topPlatRows.length > 0 ? topPlatRows : [{name:'Shopee',matches:102,alerts:98,inf:36,enf:25,ne:0},{name:'eBay',matches:3037,alerts:2890,inf:0,enf:0,ne:0},{name:'Amazon',matches:721,alerts:690,inf:0,enf:0,ne:0}];
+      var maxM = Math.max.apply(null, plats.map(function(p){return p.matches})) || 1;
+      return '<div class="slide on s-gradient" style="overflow:hidden">' +
+        '<div style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(15,5,40,.9) 0%,rgba(30,10,60,.75) 50%,rgba(60,20,0,.5) 100%)"></div>' +
+        '<div class="s-inner" style="position:relative;z-index:1">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1%">' +
+            '<div>' +
+              '<div class="s-eyebrow" style="color:#F5A623">'+d.quarter+' Performance</div>' +
+              '<div class="s-title">Where we excel</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="s-kpi-strip">' +
+            '<span class="strip-item"><strong style="color:#22C55E">'+d.realESR+'%</strong> Real ESR</span><span class="strip-sep">·</span>' +
+            '<span class="strip-item"><strong style="color:#22C55E">'+d.detQual+'%</strong> Detection Quality</span><span class="strip-sep">·</span>' +
+            '<span class="strip-item"><strong style="color:#22C55E">'+d.enf+'</strong> Enforcements from '+d.inf+' Infringements</span><span class="strip-sep">·</span>' +
+            '<span class="strip-item"><strong style="color:#22C55E">'+d.skws+'</strong> SKWs Active</span><span class="strip-sep">·</span>' +
+            '<span class="strip-item"><strong style="color:#22C55E">'+d.rem5+'%</strong> Removed &lt;5 Days</span>' +
+          '</div>' +
+          '<div class="s-two-col" style="flex:1">' +
+            '<div class="s-col-l">' +
+              '<div style="font-size:1.3%;font-weight:700;color:#00C9A7;margin-bottom:2%;letter-spacing:.8px;text-transform:uppercase">Platform Performance</div>' +
+              plats.map(function(p){
+                var pct = p.inf > 0 ? Math.round(p.enf/p.inf*100) : (p.matches > 0 && p.inf === 0 ? 0 : 100);
+                var c = pct >= 90 ? '#22C55E' : pct >= 70 ? '#F5A623' : '#F05252';
+                var mPct = Math.round(p.matches/maxM*100);
+                return '<div class="perf-row">' +
+                  '<div class="perf-name">'+p.name+'</div>' +
+                  '<div class="perf-detail">'+p.inf+' inf · '+p.enf+' enf</div>' +
+                  '<div class="perf-track"><div class="perf-fill" style="width:'+mPct+'%;background:'+c+'"></div></div>' +
+                  '<div class="perf-val" style="color:'+c+'">'+pct+'%</div>' +
+                '</div>';
+              }).join('') +
+            '</div>' +
+            '<div class="s-col-r">' +
+              '<div style="font-size:1.3%;font-weight:700;color:#00C9A7;margin-bottom:2%;letter-spacing:.8px;text-transform:uppercase">ESR by Protection Type</div>' +
+              [
+                {t:'Brand Abuse', v:d.baESR+'%', c:'#9B7EFF'},
+                {t:'Counterfeit', v:d.ctESR+'%', c:'#22C55E'},
+                {t:'Copyright', v:d.cpESR+'%', c:'#F5A623'},
+              ].map(function(e){
+                return '<div class="esr-card">' +
+                  '<div class="esr-name">'+e.t+'</div>' +
+                  '<div class="esr-val" style="color:'+e.c+'">'+e.v+'</div>' +
+                  '<div style="clear:both"></div>' +
+                '</div>';
+              }).join('') +
+              '<div style="background:rgba(255,255,255,.05);border-radius:6px;padding:3% 4%;margin-top:2%">' +
+                '<div style="font-size:1.2%;color:rgba(255,255,255,.5);margin-bottom:1.5%">Detection & submission speed</div>' +
+                '<div style="font-size:1.4%;color:white"><strong style="color:#22C55E">'+d.lead+'d</strong> median lead time · <strong style="color:#F5A623">'+d.lt2d+'%</strong> submitted &lt;2 days · <strong style="color:#22C55E">'+d.rem5+'%</strong> removed &lt;5 days</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          (plats.filter(function(p){return p.matches > 500 && p.inf === 0}).length > 0 ? '<div class="slide-note">Note on high-match / zero-infringement platforms ('+plats.filter(function(p){return p.matches>500&&p.inf===0}).map(function(p){return p.name}).join(', ')+'): likely due to validation backlog, not absence of infringement.</div>' : '') +
+        '</div>' +
+      '</div>';
+    }(),
+    tps: [
+      'The performance story is strong where enforcement is unblocked. ' + (d.topPlat ? d.topPlat + ' at ' + d.topPlatESR + '% ESR is near-perfect — that is what the system looks like when IP rights are clean and the pipeline is clear.' : ''),
+      d.lt2d > 0 ? d.lt2d+'% of links are submitted within 2 days of detection. The median lead time of '+d.lead+' days means that when a fake listing goes live, we are actioning it within hours, not weeks.' : '',
+      topPlatRows.filter(function(p){return p.matches > 500 && p.inf === 0}).length > 0 ? 'The high match volumes with zero confirmed infringements on certain platforms are a signal of the validation backlog — those matches exist, they are just not being confirmed at the same rate as the detection engine is finding them.' : ''
+    ].filter(Boolean)
+  },
+
+  // ─── SLIDE 5: GAP ANALYSIS ────────────────────────────────────────────────
+  { label: 'Gap analysis',
+    html: '<div class="slide on s-gradient" style="overflow:hidden">' +
+      '<div style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(20,5,5,.92) 0%,rgba(40,10,10,.8) 50%,rgba(80,20,0,.4) 100%)"></div>' +
+      '<div class="s-inner" style="position:relative;z-index:1">' +
+        '<div class="s-eyebrow" style="color:#F05252">Honest assessment</div>' +
+        '<div class="s-title">What we\'re fixing — and why it happened</div>' +
+        '<div style="background:rgba(245,166,35,.1);border:1px solid rgba(245,166,35,.3);border-radius:6px;padding:1.5% 2.5%;margin-bottom:2.5%;font-size:1.3%;color:#F5A623;font-weight:600">We don\'t hide from data. Here is every gap, why it happened, and exactly how we are fixing it.</div>' +
+        [
+          d.backlog > 0 ? {n:1,p:'HIGH',t:'Validation backlog: '+d.backlog.toLocaleString()+'+ unreviewed cases',w:'With '+d.matches.toLocaleString()+' matches and only '+d.inf+' confirmed infringements — a '+(d.inf/d.matches*100).toFixed(1)+'% confirmation rate — a large portion of potential enforcement cases are pending validation. This is not a detection gap; it is a throughput constraint.',f:'Automation rules resolve this by actioning pattern-confirmed infringements without case-by-case human validation.',by:'May 2026',c:'#F05252'} : null,
+          d.iprExpired > 0 ? {n:2,p:'HIGH',t:d.iprExpired+' expired IP registration documents',w:'Expired trademarks in '+(d.iprMarkets.length > 0 ? d.iprMarkets.slice(0,3).map(function(m){return m.market}).join(', ') : 'key markets')+' mean platforms will not accept enforcement actions. Counterfeiters actively monitor trademark databases — a lapsed registration is a public invitation to copy.',f:'IP audit + priority renewals in China & EU first, then remaining markets.',by:'Q2 2026',c:'#F5A623'} : null,
+          d.iprPending > 0 ? {n:3,p:'MED',t:d.iprPending+' IPRs pending platform acceptance',w:'Submitted trademark documents are in the platform IP portal queue (Shopee MY, SG). These are in-progress and will clear within weeks.',f:'Follow-up escalation to Shopee IP team. Red Points to track and confirm acceptance.',by:'May 2026',c:'#9B7EFF'} : null,
+          {n:d.backlog > 0 && d.iprExpired > 0 ? 4 : 2, p:'MED', t:'Lead time spike: median '+d.lead+'d (prev. near 0)', w:'The lead time increase correlates with the validation backlog accumulating in the E3 queue. As cases pile up, submission velocity drops.',f:'Automation clears the queue and returns lead time to <0.5 days.',by:'June 2026',c:'#00C9A7'}
+        ].filter(Boolean).map(function(r){
+          return '<div style="display:flex;gap:2%;margin-bottom:2%;align-items:flex-start">' +
+            '<div style="width:36px;min-width:36px;height:36px;background:'+r.c+';border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:Syne,sans-serif;font-size:1.4%;font-weight:800;color:black;flex-shrink:0">'+r.n+'</div>' +
+            '<div style="flex:1;background:rgba(255,255,255,.05);border-left:2px solid '+r.c+';border-radius:0 6px 6px 0;padding:2% 3%">' +
+              '<div style="display:flex;align-items:center;gap:2%;margin-bottom:1%">' +
+                '<div style="font-size:1.5%;font-weight:700;color:'+r.c+'">'+r.t+'</div>' +
+                '<span style="font-size:1%;font-weight:700;padding:.3% 1%;background:rgba(0,0,0,.3);border-radius:4px;color:'+r.c+';border:1px solid '+r.c+';margin-left:auto">FIX BY '+r.by+'</span>' +
+              '</div>' +
+              '<div style="font-size:1.25%;color:rgba(255,255,255,.55);margin-bottom:1%;line-height:1.5"><strong style="color:rgba(255,255,255,.75)">WHY:</strong> '+r.w+'</div>' +
+              '<div style="font-size:1.25%;color:rgba(255,255,255,.7)"><strong style="color:#22C55E">FIX:</strong> '+r.f+'</div>' +
+            '</div>' +
+          '</div>';
+        }).join('') +
+      '</div>' +
+    '</div>',
+    tps: [
+      'Every issue on this slide has a specific root cause and a dated fix. This is not a list of problems — it is a list of commitments.',
+      d.backlog > 0 ? 'The backlog is the biggest lever. '+d.backlog.toLocaleString()+'+ unreviewed cases means enforcement is bottlenecked by human throughput, not detection capability. Automation rules remove that bottleneck.' : '',
+      d.iprExpired > 0 ? d.iprExpired+' expired trademark documents is an urgent compliance action. Every day these are expired, platforms can reject enforcement requests and counterfeiters have a legal gap to exploit. The first step — an IP audit — needs to happen this week.' : ''
+    ].filter(Boolean)
+  },
+
+  // ─── SLIDE 6: IPR COMPLIANCE ──────────────────────────────────────────────
+  { label: 'IPR compliance',
+    html: function(){
+      var markets = d.iprMarkets.length > 0 ? d.iprMarkets : [
+        {market:'China',count:10,priority:'CRITICAL — Alibaba/Taobao enforcement blocked'},
+        {market:'European Union',count:7,priority:'CRITICAL — Pan-EU enforcement at risk'},
+        {market:'Australia',count:3,priority:'HIGH — AU Shopee & direct enforcement'},
+        {market:'USA',count:2,priority:'HIGH — Amazon.com enforcement paused'},
+        {market:'Singapore',count:2,priority:'HIGH — Shopee SG primary market'}
+      ];
+      var priorityColors = {'CRITICAL':'#F05252','HIGH':'#F5A623','MED':'#9B7EFF','MEDIUM':'#9B7EFF'};
+      return '<div class="slide on s-dark" style="overflow:hidden">' +
+        '<div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#F05252,#F5A623)"></div>' +
+        '<div class="s-inner">' +
+          '<div style="background:rgba(240,82,82,.15);border:1px solid rgba(240,82,82,.4);border-radius:6px;padding:1.5% 2.5%;margin-bottom:2.5%;font-size:1.3%;color:#F05252;font-weight:700">URGENT: This section is for your compliance team — expired trademark registrations are blocking enforcement NOW and creating legal exposure. Immediate action required.</div>' +
+          '<div class="s-eyebrow" style="color:#F05252">Compliance action required</div>' +
+          '<div class="s-title">'+d.iprExpired+' Expired IPR Documents — Fix Plan</div>' +
+          '<div class="s-two-col" style="flex:1">' +
+            '<div class="s-col-l">' +
+              '<div style="font-size:1.3%;font-weight:700;color:#F05252;margin-bottom:1.5%;text-transform:uppercase;letter-spacing:.8px">Expired IPR Documents by Office</div>' +
+              '<div style="background:rgba(255,255,255,.04);border-radius:8px;overflow:hidden">' +
+                '<div style="display:grid;grid-template-columns:25% 10% 18% 1fr;font-size:1.1%;font-weight:600;color:rgba(255,255,255,.4);padding:1.5% 2%;border-bottom:1px solid rgba(255,255,255,.08)"><span>Office</span><span style="text-align:center">Docs</span><span>Priority</span><span>Immediate risk</span></div>' +
+                markets.map(function(m,i){
+                  var p = m.priority.split('—')[0].trim().toUpperCase();
+                  var risk = m.priority.split('—')[1] || '';
+                  var c = priorityColors[p] || '#9B7EFF';
+                  return '<div style="display:grid;grid-template-columns:25% 10% 18% 1fr;font-size:1.2%;padding:2% 2%;align-items:center;background:'+(i%2===0?'transparent':'rgba(255,255,255,.02)')+';">' +
+                    '<span style="font-weight:600;color:white">'+m.market+'</span>' +
+                    '<span style="text-align:center;font-family:Syne,sans-serif;font-size:2%;font-weight:800;color:'+c+'">'+m.count+'</span>' +
+                    '<span style="font-size:1%;font-weight:700;padding:.4% 1%;background:rgba(0,0,0,.4);border-radius:3px;color:'+c+';border:1px solid '+c+';width:fit-content">'+p+'</span>' +
+                    '<span style="font-size:1.1%;color:rgba(255,255,255,.5)">'+risk.trim()+'</span>' +
+                  '</div>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+            '<div class="s-col-r">' +
+              '<div style="font-size:1.3%;font-weight:700;color:#00C9A7;margin-bottom:1.5%;text-transform:uppercase;letter-spacing:.8px">The IPR Renewal Action Plan</div>' +
+              [
+                {step:'STEP 1',date:'April 30',t:'Internal IPR Audit',d:'Legal team to conduct TMView + WIPO database review of all '+d.iprExpired+' expired documents. Confirm which are critical to current enforcement cases.'},
+                {step:'STEP 2',date:'May 15',t:'Prioritise China & EU',d:'File renewals in these two markets first to unblock the highest-volume enforcement platforms (Shopee, Amazon EU, Alibaba).'},
+                {step:'STEP 3',date:'May 31',t:'Submit to Platform Portals',d:'Re-submit trademark documentation to Shopee IPP, Amazon Brand Registry and eBay VeRO. Platform acceptance unlocks '+d.iprPending+' pending NE cases immediately.'},
+                {step:'STEP 4',date:'Ongoing',t:'Red Points IPR Calendar',d:'Red Points sets renewal alert flags 12 months before any trademark expiry. No IPR should lapse without 3 warnings issued.'},
+              ].map(function(st){
+                return '<div style="display:flex;gap:2%;margin-bottom:2%;align-items:flex-start">' +
+                  '<div style="min-width:12%;text-align:center">' +
+                    '<div style="background:#00C9A7;color:black;font-size:.9%;font-weight:700;padding:.5% 1%;border-radius:3px;margin-bottom:.5%">'+st.step+'</div>' +
+                    '<div style="font-size:1%;color:#F5A623;font-weight:600">'+st.date+'</div>' +
+                  '</div>' +
+                  '<div style="flex:1;background:rgba(255,255,255,.04);border-radius:5px;padding:2% 3%">' +
+                    '<div style="font-size:1.35%;font-weight:700;color:white;margin-bottom:.8%">'+st.t+'</div>' +
+                    '<div style="font-size:1.15%;color:rgba(255,255,255,.55);line-height:1.5">'+st.d+'</div>' +
+                  '</div>' +
+                '</div>';
+              }).join('') +
+              '<div style="background:rgba(240,82,82,.08);border:1px solid rgba(240,82,82,.2);border-radius:5px;padding:2% 3%;font-size:1.15%;color:rgba(255,255,255,.6)">Total: '+d.iprExpired+' documents · Action: TMVIEW/WIPO audit + renewal brief by May 31, 2026</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }(),
+    tps: [
+      'This slide is specifically for your compliance and legal team. Expired trademark registrations are not just a performance issue — they are a legal exposure.',
+      'The most urgent markets are China and EU combined — '+([...d.iprMarkets].slice(0,2).map(function(m){return m.market+' ('+m.count+' docs)'}).join(', ') || 'highest priority markets')+'. Filing renewals here first unblocks the majority of enforcement volume.',
+      'Step 3 is the one that directly improves your QBR metrics: once renewed trademarks are submitted to Shopee\'s IP portal and Amazon Brand Registry, the '+d.iprPending+' cases currently stuck in "IPR pending acceptance" are immediately re-actionable.'
+    ]
+  },
+
+  // ─── SLIDE 7: FIX PLAN (WORKSTREAMS) ─────────────────────────────────────
+  { label: '90-day fix plan',
+    html: '<div class="slide on s-gradient" style="overflow:hidden">' +
+      '<div style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(10,5,30,.92) 0%,rgba(20,10,50,.82) 50%,rgba(60,20,5,.5) 100%)"></div>' +
+      '<div class="s-inner" style="position:relative;z-index:1">' +
+        '<div class="s-eyebrow" style="color:#F5A623">The fix</div>' +
+        '<div class="s-title">90-Day Improvement Plan — Four Workstreams, Named Owners</div>' +
+        '<div style="font-size:1.2%;color:rgba(255,255,255,.5);margin-bottom:2.5%;font-style:italic">Combined target: lead time to &lt;0.5d · enforcement velocity 3–4x · NE rate halved · '+topPlatRows.length > 0 ? d.topPlat+' '+d.topPlatESR+'%' : '95%+ ESR' : '95%+ ESR']+' maintained</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2%;flex:1">' +
+          [
+            {n:'WS 1',t:'Automation Rules',c:'#F05252',items:['Shopee: any Norwex listing = auto-enforce','eBay: exact-match SKW + seller not allowlisted','Amazon: ASIN brand registry match','Counterfeit: image pixel-match >85%','→ Clears backlog within days of activation'],owner:'Red Points + '+d.name,due:'May 2026'},
+            {n:'WS 2',t:'IPR Renewals',c:'#F5A623',items:['China (10 docs) + EU (7 docs) first','USA + Singapore + Australia next','Submit to Shopee IPP + Amazon Brand Registry','Red Points IPR calendar activated','→ '+d.iprPending+' pending cases unlocked'],owner:d.name+' Legal',due:'May 31'},
+            {n:'WS 3',t:'Platform Escalations',c:'#00C9A7',items:['Escalate slow-removal platforms to IP team','Request dedicated brand accounts','Facebook: Meta Business IP tools','Target: avg removal <5 days all platforms','→ Lead time back to <0.5 days'],owner:'Red Points Platform',due:'Q3 2026'},
+            {n:'WS 4',t:'Coverage Expansion',c:'#9B7EFF',items:['Expand SKW coverage for all assets','Add pending platforms to enforcement','Client uploads: target 10+ per month','Detection quality maintain 95%+','→ Broader coverage, same precision'],owner:'Red Points Intelligence',due:'Q2 2026'},
+          ].map(function(ws){
+            return '<div class="ws-col">' +
+              '<div class="ws-head" style="background:'+ws.c+'">'+ws.n+' · '+ws.t+'</div>' +
+              '<div class="ws-body">' +
+                '<div style="font-size:1%;color:rgba(255,255,255,.4);margin-bottom:1.5%">OWNER: '+ws.owner+' · DUE: '+ws.due+'</div>' +
+                ws.items.slice(0,-1).map(function(item){return '<div style="padding:.6% 0;border-bottom:1px solid rgba(255,255,255,.06)">'+item+'</div>'}).join('') +
+              '</div>' +
+              '<div class="ws-result" style="background:'+ws.c+'22;border-top:1px solid '+ws.c+'44;font-size:1.2%">'+ws.items[ws.items.length-1]+'</div>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+      '</div>' +
+    '</div>',
+    tps: [
+      'WS1 (Automation rules) is the highest-leverage action. It does not require any additional budget or resources from '+d.name+' — it requires sign-off on the 4 rule configurations. With that approval, Red Points can activate within 2 weeks.',
+      'WS2 (IPR renewals) is the one where '+d.name+' owns the critical path. The legal team needs to start the TMView audit this week for the timeline to hold.',
+      'WS3 and WS4 are owned entirely by Red Points. You will see progress in the next monthly update without any action required from your side.'
+    ]
+  },
+
+  // ─── SLIDE 8: ROADMAP ────────────────────────────────────────────────────
+  { label: 'Roadmap',
+    html: '<div class="slide on s-gradient" style="overflow:hidden">' +
+      '<div style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(5,20,5,.92) 0%,rgba(10,30,10,.82) 50%,rgba(60,30,5,.5) 100%)"></div>' +
+      '<div class="s-inner" style="position:relative;z-index:1">' +
+        '<div class="s-eyebrow" style="color:#22C55E">Roadmap</div>' +
+        '<div class="s-title">From backlog to best-in-class programme</div>' +
+        '<div style="background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.25);border-radius:6px;padding:1.5% 2.5%;margin-bottom:2.5%;font-size:1.3%;color:#22C55E;font-weight:600;font-style:italic">The automation rules are ready for sign-off today. With '+d.name+'\'s approval, Red Points can activate within 2 weeks.</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2%;flex:1">' +
+          [
+            {t:'APRIL 2026',c:'#F05252',title:'IPR Emergency Triage',items:['TMView + WIPO audit of '+d.iprExpired+' expired docs','Identify which expired IPRs block current cases','Priority renewals: China + EU + USA','Red Points IPR alert calendar live']},
+            {t:'MAY 2026',c:'#F5A623',title:'Automation Rules Go-Live',items:[''+d.name+' approves 4 rule configurations','Rule 1 ('+d.topPlat+') + Rule 2 (eBay) activated first',d.backlog.toLocaleString()+'+ backlog cases processed immediately','Target: lead time back to <0.5 days']},
+            {t:'Q3 2026',c:'#00C9A7',title:'Full Automation + IPR Impact',items:['Amazon + Counterfeit image rules live','Post-renewal enforcement in China + EU',d.pushbacks > 0 ? d.pushbacks.toLocaleString()+' pushback patterns in automation logic' : 'Pushback patterns fed into automation','Target: ESR '+Math.min(d.realESR+5, 99).toFixed(1)+'%+']},
+            {t:'Q4 2026',c:'#22C55E',title:'Renewal & Expansion Review',items:['Full year brand protection impact report','IPR coverage gap closed in all markets','New platform + channel expansion','Renewed Red Points programme, enhanced scope']},
+          ].map(function(ph){
+            return '<div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:8px;overflow:hidden">' +
+              '<div style="background:'+ph.c+';padding:2.5% 3%;font-size:1.2%;font-weight:800;color:black;letter-spacing:.5px">'+ph.t+'</div>' +
+              '<div style="padding:3%;flex:1">' +
+                '<div style="font-size:1.5%;font-weight:700;color:white;margin-bottom:3%">'+ph.title+'</div>' +
+                '<div style="height:1px;background:rgba(255,255,255,.1);margin-bottom:2.5%"></div>' +
+                ph.items.map(function(item){
+                  return '<div style="display:flex;gap:2%;align-items:flex-start;margin-bottom:2%;font-size:1.25%;color:rgba(255,255,255,.65)">' +
+                    '<div style="width:6px;min-width:6px;height:6px;border-radius:50%;background:'+ph.c+';margin-top:1.2%;flex-shrink:0"></div>' +
+                    '<span>'+item+'</span>' +
+                  '</div>';
+                }).join('') +
+              '</div>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+      '</div>' +
+    '</div>',
+    tps: [
+      'The roadmap has two parallel tracks: Red Points\' operational fixes (automation, platform escalations) and '+d.name+'\'s IP work (trademark renewals). Both need to start this month.',
+      'April is the critical month. The IPR audit and the automation rule sign-off both have April deadlines. Slipping April means slipping Q3.',
+      'By Q3, with IPR renewals in effect and automation live, the quarterly enforcement figure should be 3–4x the current '+d.enf+' enforcements. That is the business case for the next renewal.'
+    ]
+  },
+
+  // ─── SLIDE 9: RENEWAL CASE ───────────────────────────────────────────────
+  { label: 'Renewal case',
+    html: '<div class="slide on s-gradient" style="overflow:hidden">' +
+      '<div style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(5,10,30,.92) 0%,rgba(15,20,60,.82) 50%,rgba(60,20,5,.5) 100%)"></div>' +
+      '<div class="s-inner" style="position:relative;z-index:1">' +
+        '<div class="s-eyebrow" style="color:#9B7EFF">Renewal case</div>' +
+        '<div class="s-title">Built for compliance & procurement</div>' +
+        '<div class="s-two-col" style="flex:1">' +
+          '<div class="s-col-l">' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:2%;margin-bottom:2%">' +
+              [
+                {v:d.realESR+'%',l:'Real ESR',s:'When cases reach platform',c:'#22C55E'},
+                {v:d.detQual+'%',l:'Detection Quality',s:'Zero false positives',c:'#9B7EFF'},
+                {v:(d.enfRatio > 0 ? d.enfRatio+'%' : d.enf),l:'Enforcement '+( d.enfRatio > 100 ? 'Ratio' : 'Count'),s:d.enfRatio > 100 ? d.enf+' from '+d.inf+' — proactive' : 'this quarter',c:'#F5A623'},
+                {v:d.topPlatESR+'%',l:d.topPlat+' ESR',s:'Your #1 infringement platform',c:'#00C9A7'},
+              ].map(function(k){
+                return '<div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:4% 5%">' +
+                  '<div style="font-family:Syne,sans-serif;font-size:5%;font-weight:800;color:'+k.c+';margin-bottom:1.5%">'+k.v+'</div>' +
+                  '<div style="font-size:1.4%;font-weight:600;color:white;margin-bottom:1%">'+k.l+'</div>' +
+                  '<div style="font-size:1.1%;color:rgba(255,255,255,.4)">'+k.s+'</div>' +
+                '</div>';
+              }).join('') +
+            '</div>' +
+            (d.pushbacks > 0 ? '<div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:3% 4%;margin-bottom:2%">' +
+              '<div style="font-family:Syne,sans-serif;font-size:4%;font-weight:800;color:#9B7EFF">' + d.pushbacks.toLocaleString() + '</div>' +
+              '<div style="font-size:1.4%;font-weight:600;color:white;margin-bottom:.5%">Pushbacks Managed</div>' +
+              '<div style="font-size:1.1%;color:rgba(255,255,255,.4)">Red Points tracked and managed every platform challenge</div>' +
+            '</div>' : '') +
+          '</div>' +
+          '<div class="s-col-r">' +
+            '<div style="font-size:1.3%;font-weight:700;color:#F05252;text-transform:uppercase;letter-spacing:.8px;margin-bottom:1.5%">Risk register: without Red Points</div>' +
+            '<div style="background:rgba(255,255,255,.04);border-radius:8px;overflow:hidden;margin-bottom:2%">' +
+              '<div style="display:grid;grid-template-columns:1fr 1px 1fr;font-size:1.1%;font-weight:600;padding:1.5% 2%">' +
+                '<span style="color:#22C55E">With Red Points</span>' +
+                '<span style="background:rgba(255,255,255,.1)"></span>' +
+                '<span style="color:#F05252;text-align:right">Without Red Points</span>' +
+              '</div>' +
+              [
+                {a:d.matches.toLocaleString()+' threats monitored quarterly', b:'0 monitoring — every fake listing goes unseen'},
+                {a:d.enf+' enforcements protecting brand & channel', b:'0 enforcements — unauthorised sellers erode '+d.name+'\'s model'},
+                {a:'Consumer safety cases identified and removed', b:'Fake products reach customers unchallenged'},
+                {a:'Renewal date: '+d.renewalStr, b:'Protection gap starts immediately on lapse'},
+              ].map(function(r,i){
+                return '<div style="display:grid;grid-template-columns:1fr 1px 1fr;padding:1.5% 2%;font-size:1.15%;background:'+(i%2===0?'rgba(255,255,255,.02)':'transparent')+'">' +
+                  '<div style="color:rgba(255,255,255,.6);display:flex;align-items:flex-start;gap:1%"><span style="color:#22C55E;margin-top:.3%">✓</span>'+r.a+'</div>' +
+                  '<div style="background:rgba(255,255,255,.08)"></div>' +
+                  '<div style="color:rgba(240,82,82,.7);display:flex;align-items:flex-start;gap:1%;text-align:right;justify-content:flex-end"><span style="color:#F05252;margin-top:.3%">✗</span>'+r.b+'</div>' +
+                '</div>';
+              }).join('') +
+            '</div>' +
+            '<div style="background:rgba(155,126,255,.1);border:1px solid rgba(155,126,255,.3);border-radius:6px;padding:2.5% 3%;font-size:1.25%;color:#9B7EFF;font-weight:600">'+(d.renewalMsg || 'Renewing Red Points is not a commercial decision — it is a compliance and consumer safety imperative.')+'</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>',
+    tps: [
+      'The renewal conversation is simpler for '+d.name+' than for most clients: every single marketplace listing of your products is an infringement. The question is not whether you need protection — it is who provides it.',
+      'The risk register on the right is what I would include in your compliance documentation. If your procurement team or board asks "what is the cost of not renewing?", this is the answer.',
+      'The +5% fee adjustment reflects new AI capabilities and increased enforcement capacity. The projected enforcement velocity after automation activation — 3–4x current — means the cost per enforcement actually decreases significantly.'
+    ]
+  },
+
+  // ─── SLIDE 10: CLOSING ───────────────────────────────────────────────────
+  { label: 'Closing',
+    html: '<div class="slide on s-gradient" style="overflow:hidden;display:flex!important;align-items:center;justify-content:center">' +
+      '<div style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(20,5,40,.85) 0%,rgba(50,15,80,.7) 40%,rgba(100,35,5,.4) 100%)"></div>' +
+      '<div style="position:relative;z-index:1;text-align:center;padding:6%">' +
+        '<div style="font-size:1.3%;font-weight:700;color:rgba(255,255,255,.4);letter-spacing:2px;text-transform:uppercase;margin-bottom:2%">'+d.name+'  ·  Red Points</div>' +
+        '<div style="font-family:Syne,sans-serif;font-size:5%;font-weight:800;color:white;margin-bottom:1.5%;line-height:1.2">'+(d.goal ? d.goal.charAt(0).toUpperCase()+d.goal.slice(1)+' —' : '')+'<br/>radically protected.</div>' +
+        '<div style="height:2px;width:60px;background:linear-gradient(90deg,#9B7EFF,#F5A05A);margin:2.5% auto;border-radius:1px"></div>' +
+        '<div style="display:flex;justify-content:center;gap:3%;margin-bottom:4%">' +
+          [
+            {v:d.realESR+'%',l:'Real ESR'},
+            {v:d.enf.toLocaleString(),l:'Enforcements'},
+            {v:d.detQual+'%',l:'Detection Quality'},
+            (d.econ > 0 ? {v:econFmt,l:'Economic impact'} : {v:d.matches.toLocaleString(),l:'Threats monitored'}),
+          ].map(function(k){
+            return '<div style="background:rgba(255,255,255,.08);border-radius:8px;padding:2.5% 3.5%;min-width:18%;text-align:center">' +
+              '<div style="font-family:Syne,sans-serif;font-size:3.5%;font-weight:800;color:#00C9A7;margin-bottom:.5%">'+k.v+'</div>' +
+              '<div style="font-size:1.2%;color:rgba(255,255,255,.5)">'+k.l+'</div>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+        '<div style="display:flex;flex-direction:column;gap:1.2%;max-width:70%;margin:0 auto">' +
+          [
+            d.realESR+'% Real ESR and '+d.detQual+'% detection quality — the enforcement foundation is strong',
+            d.backlog > 0 ? d.backlog.toLocaleString()+'+ backlog + '+d.iprExpired+' expired IPRs = urgent actions that cannot wait' : 'Every gap has a named root cause and a dated fix — this is an action plan, not an apology',
+            'Automation rules will clear the backlog in days and prevent it from rebuilding',
+            'Renewing Red Points is a compliance and consumer safety imperative — not just a commercial decision',
+          ].map(function(pt){
+            return '<div style="display:flex;align-items:flex-start;gap:2%;font-size:1.3%;color:rgba(255,255,255,.7);text-align:left">' +
+              '<div style="width:6px;min-width:6px;height:6px;border-radius:50%;background:#00C9A7;margin-top:1.2%;flex-shrink:0"></div>' +
+              '<span>'+pt+'</span>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+        '<div style="margin-top:3%;font-size:1%;color:rgba(255,255,255,.25)">Red Points · www.redpoints.com · '+d.quarter+' QBR · Confidential</div>' +
+      '</div>' +
+    '</div>',
+    tps: [
+      'Close with the single most important question: what would make renewal an easy decision for your compliance team? Then stop talking and listen.',
+      'Follow up within 24 hours with: (1) this deck, (2) the automation rule configurations for sign-off, (3) the IPR audit checklist for the legal team, (4) a calendar invite for the monthly sync.',
+      'The two things that require '+d.name+'\'s action this week: automation rule sign-off (2-week activation window) and starting the IPR audit. Everything else Red Points handles.'
+    ]
+  }
+
+  ]; // end slides array
+}
+
+// ═══════════════════════════════════════════════════════════
+// GENERATE
+// ═══════════════════════════════════════════════════════════
+var loadMsgs = [
+  ['Reading detection performance data...','matches · alerts · infringements · enforcements'],
+  ['Building platform breakdown...','platform ESR · volumes · enforcement rates'],
+  ['Analysing backlogs & IP gaps...','backlog · expired IPRs · NE reasons'],
+  ['Writing narrative & talking points...','account-specific, not generic'],
+  ['Assembling 10-slide deck...','Norwex-style layout · dark theme · gradient design'],
+];
+var loadIdx = 0, loadTimer;
+
+function generate() {
+  D = getData();
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('loading-state').classList.add('show');
+  document.getElementById('gen-btn').classList.add('busy');
+  loadIdx = 0; updateLoad();
+  loadTimer = setInterval(function(){
+    loadIdx++;
+    if (loadIdx >= loadMsgs.length) {
+      clearInterval(loadTimer);
+      setTimeout(renderDeck, 300);
+    } else { updateLoad(); }
+  }, 500);
+}
+
+function updateLoad() {
+  var m = loadMsgs[Math.min(loadIdx, loadMsgs.length-1)];
+  document.getElementById('load-msg').textContent = m[0];
+  document.getElementById('load-step').textContent = m[1];
+}
+
+function renderDeck() {
+  slides = buildSlides(D);
+  tps = slides.map(function(s){return s.tps});
+  document.getElementById('loading-state').classList.remove('show');
+  document.getElementById('gen-btn').classList.remove('busy');
+
+  // Show preview tab
+  document.getElementById('preview-tab').style.display = '';
+  
+  // Switch to preview
+  document.querySelectorAll('.pane').forEach(function(p){p.classList.remove('on')});
+  document.querySelectorAll('.topbar-tab').forEach(function(t){t.classList.remove('on')});
+  document.getElementById('pane-preview').classList.add('on');
+  document.getElementById('preview-tab').classList.add('on');
+
+  document.getElementById('s-client').textContent = D.name;
+  document.getElementById('s-slides').textContent = slides.length + ' slides';
+
+  var canvas = document.getElementById('slide-canvas');
+  canvas.innerHTML = slides.map(function(s){
+    return typeof s.html === 'function' ? s.html() : s.html;
+  }).join('');
+
+  var dots = document.getElementById('sdots');
+  dots.innerHTML = slides.map(function(_,i){
+    return '<button class="sdot'+(i===0?' on':'')+'" onclick="goTo('+i+')"></button>';
+  }).join('');
+
+  var oc = document.getElementById('oc-wrap');
+  oc.innerHTML = slides.map(function(s,i){
+    return '<button class="oc'+(i===0?' on':'')+'" onclick="goTo('+i+')" style="font-family:Inter,sans-serif">'+s.label+'</button>';
+  }).join('');
+
+  document.getElementById('deck-out').style.display = 'block';
+  cur = 0;
+  updateView();
+}
+
+function updateView() {
+  document.querySelectorAll('#slide-canvas .slide').forEach(function(s,i){s.classList.toggle('on',i===cur)});
+  document.querySelectorAll('.sdot').forEach(function(d,i){d.classList.toggle('on',i===cur)});
+  document.querySelectorAll('.oc').forEach(function(c,i){c.classList.toggle('on',i===cur)});
+  document.getElementById('scount').textContent = 'Slide '+(cur+1)+' / '+slides.length;
+  document.getElementById('prev-btn').disabled = cur===0;
+  document.getElementById('next-btn').disabled = cur===slides.length-1;
+  document.getElementById('tp-lbl').textContent = 'slide '+(cur+1)+': '+slides[cur].label;
+  var tpEl = document.getElementById('tp-items');
+  tpEl.innerHTML = (tps[cur]||[]).map(function(t){
+    return '<div class="tp-item">'+t+'</div>';
+  }).join('');
+}
+
+function nav(d) { cur = Math.max(0, Math.min(slides.length-1, cur+d)); updateView(); }
+function goTo(i) { cur = i; updateView(); }
+
+function copyTPs() {
+  var all = tps.flat().join('\n\n');
+  navigator.clipboard.writeText(all).catch(function(){});
+  var btn = event.target.closest('button');
+  var orig = btn.textContent;
+  btn.textContent = 'Copied!';
+  setTimeout(function(){btn.textContent=orig}, 1800);
+}
+
+function exportNote() {
+  alert('To export as PPTX: open this project in the Claude desktop app and run the Compass PPTX build script — it uses the same pptxgenjs engine as the Pulse deck and will render the full deck with the Norwex-style gradient design.\n\nAlternatively, print this page to PDF using your browser\'s print function (Cmd/Ctrl+P → Save as PDF) for an instant shareable version.');
+}
+</script>
+</body>
+</html>
